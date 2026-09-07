@@ -1,0 +1,33 @@
+.general {
+  color: #005176;
+  min-height: 100vh;
+  margin-left: 5%;
+  margin-right: 5%;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  gap: 0.5rem;
+}
+
+.card {
+  background-color: #f2f8ff; /* lighter than the page background */
+  color: #005176;
+  padding: 1rem;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+}
+
+svg {
+  stroke: grey;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 30%;
+  height: 30%;
+  flex-shrink: 0;
+}
