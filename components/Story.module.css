@@ -1,0 +1,64 @@
+.video {
+    width: 40vw;
+    aspect-ratio: 16 /9;
+    object-fit: cover;
+}
+
+.videoContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.main {
+  margin-left: 2vw;
+  margin-right: 2vw;
+}
+
+.upperPart {
+    display: grid;
+    grid-template-columns: 0.05fr 3fr;
+}
+
+.annotations {
+    background-color: #f2f8ff;
+    height: 50vh;
+    margin-top: 5vh;
+}
+
+.metadataPopup {
+    position: absolute;
+    top: calc(13vh + 0.5rem);
+    left: calc(100% + 1rem);
+    z-index: 2;
+    width: 10rem;
+    padding: 1rem;
+    background-color: #f2f8ff;
+    color: #005176;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    font-size: 12px;
+}
+
+.metadataPopup h3,
+.metadataPopup p {
+    margin: 0 0 0.5rem;
+}
+
+.buttonArea {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+}
+
+button {
+    background-color:#005176 ;
+    color: white;
+    width:3vw;
+    height: 6vh;
+    border: #005176;
+    font-size: 0.5rem;
+    text-align: center;
+    border-radius: 10px;
+ }

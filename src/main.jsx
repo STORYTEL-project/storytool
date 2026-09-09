@@ -5,9 +5,15 @@ import './index.css'
 import App from './App.jsx'
 import Events from '../components/Events.jsx'
 import SingleEvent from '../components/SingleEvent.jsx'
-import Video from '../components/video.jsx'
+import Story from '../components/story.jsx'
 import Signup from '../components/Signup.jsx'
 import Login from '../components/Login.jsx'
+import { isAuthenticated } from './auth.js'
+import { Navigate } from 'react-router-dom'
+
+function ProtectedRoute({ children }) {
+  return isAuthenticated() ? children : <Navigate to="/login" replace />;
+}
 
 const router = createBrowserRouter([
   {
@@ -20,11 +26,17 @@ const router = createBrowserRouter([
   },
   {
     path: "/events/:eventId",
-    element: <SingleEvent />,
+    element: (
+        <SingleEvent />
+    ),
   },
   {
-    path: "/video",
-    element: <Video />,
+    path: "/events/:eventId/:storyId",
+    element: (
+      <ProtectedRoute>
+        <Story />
+      </ProtectedRoute>
+    ),
   },
   {
     path: "/signup",
