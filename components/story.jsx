@@ -1,7 +1,12 @@
 import Navbar from "./Navbar.jsx";
 import { useParams, Link } from "react-router-dom";
-import { useState } from "react";
-import { getEventById, getVideoById, getMetadataValue } from "../src/eventsData.js";
+import { Fragment, useState } from "react";
+import {
+  getEventById,
+  getVideoById,
+  getMetadataValue,
+} from "../src/eventsData.js";
+import { useVideoPlayer } from "../src/useVideoPlayer.js";
 import styles from "./Story.module.css";
 
 function Story() {
@@ -11,6 +16,60 @@ function Story() {
   const storyEventId = storyId?.replace(/_story$/, "");
   const event = getEventById(storyEventId);
   const video = getVideoById(storyId);
+  const {
+    videoRef,
+    isPlaying,
+    currentTime,
+    duration,
+    togglePlayback,
+    skipBackward,
+    skipForward,
+    skipBackwardFrame,
+    skipFrameForward,
+    handleLoadedMetadata,
+    handleDurationChange,
+    handleTimeUpdate,
+    handlePlay,
+    handlePause,
+  } = useVideoPlayer();
+  const participantCount = Math.max(
+    0,
+    Number.parseInt(
+      getMetadataValue(event?.data, "http://schema.org/partySize"),
+      10,
+    ) || 0,
+  );
+  const speakerTranscriptions = [
+    "The group discusses the opening scene and its main idea.",
+    "The second speaker explains the context and adds a different perspective.",
+    "The third speaker reflects on the result and summarizes the conversation.",
+  ];
+  const speakerColors = ["#005176", "#a33f2b", "#2f6f4e"];
+  const formatTime = (time) => {
+    const totalSeconds = Math.max(0, Math.floor(time));
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  };
+  const timelineWindowDuration = Math.min(20, duration);
+  const timelineStart =
+    duration > timelineWindowDuration
+      ? Math.min(
+          Math.max(currentTime - timelineWindowDuration / 2, 0),
+          duration - timelineWindowDuration,
+        )
+      : 0;
+  const timelineEnd = timelineStart + timelineWindowDuration;
+  const timelineSeconds = timelineWindowDuration
+    ? Array.from(
+        {
+          length: Math.floor(timelineEnd) - Math.ceil(timelineStart) + 1,
+        },
+        (_, index) => Math.ceil(timelineStart) + index,
+      )
+    : [];
+  const timelineMarkers = timelineSeconds.filter((second) => second % 5 === 0);
   const metadataFields = [
     ["Keywords", getMetadataValue(event?.data, "http://schema.org/keywords")],
     ["Place", getMetadataValue(event?.data, "http://schema.org/EventVenue")],
@@ -19,7 +78,7 @@ function Story() {
       "Language",
       getMetadataValue(
         event?.data,
-        "https://datacite-metadata-schema.readthedocs.io/en/4.7/properties/language/"
+        "https://datacite-metadata-schema.readthedocs.io/en/4.7/properties/language/",
       ),
     ],
     [
@@ -28,17 +87,16 @@ function Story() {
     ],
   ];
 
-
   return (
     <>
       <Navbar></Navbar>
       <div className={styles.main}>
-        <p>
+        <div className={styles.backTo}>
           <Link to="/">Home</Link> - <Link to="/events">Events</Link> -
           <Link to={`/events/${encodeURIComponent(eventId)}`}>
             {displayName}
           </Link>
-        </p>
+        </div>
         <h2>Story: {storyId}</h2>
         <div className={styles.upperPart}>
           <div className={styles.buttonArea}>
@@ -66,15 +124,274 @@ function Story() {
           </div>
           <div className={styles.videoContainer}>
             {video ? (
-              <video className={styles.video} controls src={video}>
+              <video
+                ref={videoRef}
+                className={styles.video}
+                src={video}
+                playsInline
+                onClick={togglePlayback}
+                onPlay={handlePlay}
+                onPause={handlePause}
+                onLoadedMetadata={handleLoadedMetadata}
+                onDurationChange={handleDurationChange}
+                onTimeUpdate={handleTimeUpdate}
+              >
                 Your browser does not support the video tag.
               </video>
             ) : (
               <p>Video not found for this story.</p>
             )}
+            <div className={styles.controlBar}>
+              <div className={styles.upperControls}>
+                <span className={styles.currentTime}>
+                  {formatTime(currentTime)} /{" "}
+                  {duration ? formatTime(duration) : "--:--"}
+                </span>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                >
+                  <path
+                    d="M15.8915 4.1084C17.4538 5.67113 18.3314 7.79036 18.3314 10.0001C18.3314 12.2098 17.4538 14.329 15.8915 15.8917M12.9498 7.05007C13.731 7.83143 14.1698 8.89105 14.1698 9.9959C14.1698 11.1007 13.731 12.1604 12.9498 12.9417M9.1665 4.16673L4.99984 7.50007H1.6665V12.5001H4.99984L9.1665 15.8334V4.16673Z"
+                    stroke="black"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <div className={styles.track}>
+                  <div
+                    className={styles.trackProgress}
+                    style={{
+                      width: `${duration ? (currentTime / duration) * 100 : 0}%`,
+                    }}
+                  />
+                </div>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                >
+                  <path d="M1 1H5.5V2.5H2.5V5.5H1V1Z" fill="black" />
+                  <path d="M8.5 1H13V5.5H11.5V2.5H8.5V1Z" fill="black" />
+                  <path d="M1 8.5H2.5V11.5H5.5V13H1V8.5Z" fill="black" />
+                  <path d="M11.5 8.5H13V13H8.5V11.5H11.5V8.5Z" fill="black" />
+                </svg>
+              </div>
+              <div className={styles.lowerControls}>
+                <button
+                  type="button"
+                  className={`${styles.controlButton} ${styles.frameControl}`}
+                  aria-label="Rewind 1 frame"
+                  onClick={skipBackwardFrame}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                  >
+                    <path d="M0 0V16H2.90909V0H0Z" fill="#333333" />
+                    <path d="M16 0L4.36364 8L16 16V0Z" fill="#333333" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={styles.controlButton}
+                  aria-label="Rewind 1 second"
+                  onClick={skipBackward}
+                >
+                  <span>1s</span>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="18"
+                    viewBox="0 0 20 18"
+                    fill="none"
+                  >
+                    <path
+                      d="M10 17L1 9L10 1M1 9H19"
+                      stroke="#333333"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                >
+                  <path d="M16 0L0 8L16 16V0Z" fill="#333333" />
+                </svg>
+                <button
+                  type="button"
+                  className={styles.controlButton}
+                  aria-label={isPlaying ? "Pause video" : "Play video"}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void togglePlayback();
+                  }}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                  >
+                    {isPlaying ? (
+                      <path
+                        d="M2 1H5V15H2V1ZM11 1H14V15H11V1Z"
+                        fill="#333333"
+                      />
+                    ) : (
+                      <path d="M0 0L16 8L0 16V0Z" fill="#333333" />
+                    )}
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={styles.controlButton}
+                  aria-label="Forward 1 second"
+                  onClick={skipForward}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="18"
+                    viewBox="0 0 20 18"
+                    fill="none"
+                  >
+                    <path
+                      d="M10 17L19 9L10 1M19 9H1"
+                      stroke="#333333"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  <span>1s</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.controlButton}
+                  aria-label="Forward 1 frame"
+                  onClick={skipFrameForward}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                  >
+                    <path d="M0 0L11.6364 8L0 16V0Z" fill="#333333" />
+                    <path d="M13.0909 0V16H16V0H13.0909Z" fill="#333333" />
+                  </svg>
+                </button>
+                <span>1x</span>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  fill="none"
+                >
+                  <path
+                    d="M3 4.5L6 7.5L9 4.5"
+                    stroke="black"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </div>
+            </div>
           </div>
         </div>
-        <div className={styles.annotations}></div>
+        <div className={styles.timeline}>
+          <div className={styles.timelineTrack}>
+            <div
+              className={styles.timelineProgress}
+              style={{
+                width: `${
+                  timelineWindowDuration
+                    ? ((currentTime - timelineStart) / timelineWindowDuration) *
+                      100
+                    : 0
+                }%`,
+              }}
+            />
+            {timelineSeconds.map((second) => (
+              <span
+                className={styles.timelineSecond}
+                key={second}
+                style={{
+                  left: `${
+                    timelineWindowDuration
+                      ? ((second - timelineStart) / timelineWindowDuration) *
+                        100
+                      : 0
+                  }%`,
+                }}
+              >
+                |
+              </span>
+            ))}
+            {timelineMarkers.map((marker) => (
+              <span
+                className={styles.timelineMarker}
+                key={marker}
+                style={{
+                  left: `${
+                    timelineWindowDuration
+                      ? ((marker - timelineStart) / timelineWindowDuration) *
+                        100
+                      : 0
+                  }%`,
+                }}
+              >
+                {formatTime(marker)}
+              </span>
+            ))}
+          </div>
+          <span className={styles.currentTime}>{formatTime(currentTime)}</span>
+        </div>
+        <div className={styles.annotations}>
+          <div className={styles.signalLabel}>Oscillogram</div>
+          <div className={styles.signalContent}>Oscillogram content</div>
+          <div className={styles.signalLabel}>Spectrogram</div>
+          <div className={styles.signalContent}>Spectrogram content</div>
+          <div className={styles.signalLabel}>F0</div>
+          <div className={styles.signalContent}>F0 content</div>
+          <div className={styles.transcription}>Transcription</div>
+          <div className={styles.sectionSpacer} aria-hidden="true" />
+          {Array.from({ length: participantCount }, (_, index) => (
+            <Fragment key={`participant-${index}`}>
+              <div
+                style={{ color: speakerColors[index % speakerColors.length] }}
+              >
+                S{index + 1}
+              </div>
+              <div
+                className={styles.timelinedAnnotations}
+                style={{ color: speakerColors[index % speakerColors.length] }}
+              >
+                {speakerTranscriptions[index] ||
+                  `Speaker ${index + 1} transcription.`}
+              </div>
+            </Fragment>
+          ))}
+        </div>
       </div>
     </>
   );

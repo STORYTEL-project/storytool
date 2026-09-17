@@ -31,4 +31,14 @@ body {
     padding: 0;
 }
 
+.footerContent {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-around;
+}
+
+.footerContent img {
+  height: 7vh;
+}
 

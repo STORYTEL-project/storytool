@@ -13,7 +13,14 @@ function App() {
           <Link to={"/events"}>Go to events</Link>
         </div>
       </div>
-      <footer>This project is part of storytel </footer>
+      <footer>
+        <div className={styles.footerContent}>
+          <img src="Universitaet_zu_Koeln_Logo.jpg"></img>
+          <img src="658e92357ddaf83a37526e47323880e7e339b4c0.jpg"></img>{" "}
+          <img src="fau-friedrich-alexander-universitaet-erlangen-nuernberg-logo-vector.png"></img>
+          <img src="images.png"></img>
+        </div>
+      </footer>
     </>
   );
 }

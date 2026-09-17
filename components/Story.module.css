@@ -1,13 +1,105 @@
 .video {
-    width: 40vw;
-    aspect-ratio: 16 /9;
-    object-fit: cover;
+  width: 754px;
+  height: 424px;
+
+  aspect-ratio: 16 /9;
+  object-fit: cover;
+}
+
+.backTo {
+  display: flex;
+  align-items: center;
+}
+
+h2 {
+  display: flex;
+  height: 43px;
+  padding: 8px 16px;
+  align-items: center;
+  gap: 12px;
+  align-self: stretch;
 }
 
 .videoContainer {
-    display: flex;
-    justify-content: center;
-    align-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+}
+
+.track {
+  display: flex;
+  width: 580px;
+  height: 4px;
+  align-items: flex-start;
+  background-color: #b6c9d1;
+  overflow: hidden;
+}
+
+.trackProgress {
+  height: 100%;
+  background-color: #005176;
+  transition: width 100ms linear;
+}
+.controlBar {
+  display: flex;
+  flex-direction: column;
+ 
+  align-items: center;
+}
+.lowerControls {
+  display: inline-flex;
+  padding: 0 51px 1px 3px;
+  align-items: center;
+  gap: 12px;
+}
+
+.lowerControls svg,
+.upperControls svg {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+}
+
+.upperControls svg {
+  max-width: 16px;
+  max-height: 16px;
+}
+
+.lowerControls svg {
+  max-width: 14px;
+  max-height: 14px;
+}
+
+.controlButton {
+  display: inline-flex;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  align-items: center;
+  justify-content: center;
+}
+
+.frameControl {
+  gap: 1px;
+}
+
+.upperControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.upperControls .currentTime {
+  position: static;
+  flex: 0 0 auto;
+  color: #333333;
+  font-size: 0.7rem;
+  white-space: nowrap;
 }
 
 .main {
@@ -16,49 +108,134 @@
 }
 
 .upperPart {
-    display: grid;
-    grid-template-columns: 0.05fr 3fr;
-}
-
-.annotations {
-    background-color: #f2f8ff;
-    height: 50vh;
-    margin-top: 5vh;
+  display: grid;
+  grid-template-columns: 0.05fr 3fr;
 }
 
 .metadataPopup {
-    position: absolute;
-    top: calc(13vh + 0.5rem);
-    left: calc(100% + 1rem);
-    z-index: 2;
-    width: 10rem;
-    padding: 1rem;
-    background-color: #f2f8ff;
-    color: #005176;
-    border-radius: 10px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    font-size: 12px;
+  position: absolute;
+  top: calc(13vh + 0.5rem);
+  left: calc(100% + 1rem);
+  z-index: 2;
+  width: 10rem;
+  padding: 1rem;
+  background-color: #f2f8ff;
+  color: #005176;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  font-size: 12px;
 }
 
 .metadataPopup h3,
 .metadataPopup p {
-    margin: 0 0 0.5rem;
+  margin: 0 0 0.5rem;
 }
 
 .buttonArea {
-    position: relative;
-    display: grid;
-    align-content: start;
-    gap: 0.5rem;
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
 }
 
 button {
-    background-color:#005176 ;
-    color: white;
-    width:3vw;
-    height: 6vh;
-    border: #005176;
-    font-size: 0.5rem;
-    text-align: center;
-    border-radius: 10px;
- }
+  background-color: #005176;
+  color: white;
+  width: 3vw;
+  height: 6vh;
+  border: #005176;
+  font-size: 0.5rem;
+  text-align: center;
+  border-radius: 10px;
+}
+
+.timeline {
+  position: relative;
+  height: 5vh;
+  background-color: white;
+  margin-top: 2vh;
+  margin-left: calc(8vw + 2px);
+}
+
+.timelineTrack {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: #b6c9d1;
+}
+
+.timelineProgress {
+  height: 100%;
+  background-color: #005176;
+}
+
+.timelineSecond {
+  position: absolute;
+  top: -0.35rem;
+  transform: translateX(-50%);
+  color: #005176;
+  font-size: 0.7rem;
+  line-height: 1rem;
+}
+
+.timelineMarker {
+  position: absolute;
+  top: 0.5rem;
+  transform: translateX(-50%);
+  color: #005176;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.currentTime {
+  position: absolute;
+  top: 0.2rem;
+  left: 0;
+  color: #005176;
+  font-size: 0.7rem;
+}
+
+.annotations {
+  background-color: #f2f8ff;
+  height: 50vh;
+  display: grid;
+  grid-template-columns: 8vw auto;
+  grid-auto-rows: 3vh;
+  overflow-y: auto;
+  border: 2px solid #005176;
+}
+
+.transcription {
+  grid-column: 1;
+  max-width: 8vw;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: bold;
+  border: 1px solid #005176;
+}
+
+.signalLabel {
+  grid-column: 1;
+  border: 1px solid #005176;
+}
+
+.signalContent {
+  grid-column: 2;
+  overflow: hidden;
+  border: 1px solid #005176;
+}
+
+.sectionSpacer {
+  grid-column: 2;
+}
+
+.timelinedAnnotations {
+  overflow: hidden;
+  border: 1px solid #005176;
+}
+
+.annotations > div:not(.transcription):not(.timelinedAnnotations) {
+  border: 1px solid #005176;
+}
