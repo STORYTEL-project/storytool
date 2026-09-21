@@ -30,9 +30,21 @@ function SingleEvent() {
     ),
   ];
 
+  const startEnd = [
+    ["Start", getMetadataValue(event?.data, "startOffset")],
+    ["End", getMetadataValue(event?.data, "endOffset")],
+  ];
+
   const metadataFields = [
     ["Keywords", keywords.join(", ")],
     ["Place", getMetadataValue(event?.data, "http://schema.org/EventVenue")],
+  [
+    "Participants ID",
+    getMetadataValues(
+      event?.data,
+      "http://www.ontologydesignpatterns.org/ont/dul/DUL.owl#hasParticipant"
+    ).join(", "),
+  ],
     ["Date", getMetadataValue(event?.data, "http://schema.org/startDate")],
     [
       "Language",
@@ -63,23 +75,33 @@ function SingleEvent() {
           <div className={styles.ListStories}>
             <h3>Stories</h3>
             <div className={styles.Stories}>
-              {contributorFiles?.fileNames.map((fileName) => {
-                const fileEvent = events.find(
-                  (item) => item.fileName === fileName,
-                );
-                if (!fileEvent) return null;
+              <div className={styles.singleStory}>
+                {contributorFiles?.fileNames.map((fileName) => {
+                  const fileEvent = events.find(
+                    (item) => item.fileName === fileName,
+                  );
+                  if (!fileEvent) return null;
 
-                return authenticated ? (
-                  <Link
-                    key={fileName}
-                    to={`/events/${encodeURIComponent(displayName)}/${encodeURIComponent(fileEvent.id)}_story`}
-                  >
-                    {fileEvent.id}_story
-                  </Link>
-                ) : (
-                  <span key={fileName}>{fileEvent.id}_story</span>
-                );
-              })}
+                  return authenticated ? (
+                    <Link
+                      key={fileName}
+                      to={`/events/${encodeURIComponent(displayName)}/${encodeURIComponent(fileEvent.id)}_story`}
+                    >
+                      {fileEvent.id}_story
+                    </Link>
+                  ) : (
+                    <span key={fileName}>{fileEvent.id}_story</span>
+                  );
+                })}
+                <div className={styles.timespan}>
+                  {startEnd.map(([label, value], i) => (
+                    <>
+                      {i > 0 && <span> - </span>}
+                      <span>{value || `no ${label.toLowerCase()}`}</span>
+                    </>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
           <div className={styles.rightContainers}>

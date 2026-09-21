@@ -1,7 +1,5 @@
 .video {
-  width: 754px;
-  height: 424px;
-
+  width: 600px;
   aspect-ratio: 16 /9;
   object-fit: cover;
 }
@@ -29,7 +27,7 @@ h2 {
 
 .track {
   display: flex;
-  width: 580px;
+  width: 400px;
   height: 4px;
   align-items: flex-start;
   background-color: #b6c9d1;
@@ -44,14 +42,18 @@ h2 {
 .controlBar {
   display: flex;
   flex-direction: column;
- 
+  background-color: white;
   align-items: center;
+  width: 600px;
+  padding-top: 1%;
+  padding-bottom:1%;
 }
 .lowerControls {
-  display: inline-flex;
-  padding: 0 51px 1px 3px;
+  display: flex;
   align-items: center;
+  margin-top:1%;
   gap: 12px;
+  
 }
 
 .lowerControls svg,
@@ -89,7 +91,7 @@ h2 {
 }
 
 .upperControls {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 12px;
 }
@@ -198,13 +200,18 @@ button {
 }
 
 .annotations {
-  background-color: #f2f8ff;
   height: 50vh;
   display: grid;
   grid-template-columns: 8vw auto;
-  grid-auto-rows: 3vh;
+  grid-auto-rows: minmax(2rem, auto);
   overflow-y: auto;
-  border: 2px solid #005176;
+}
+
+.signalContent {
+  min-height: 0;
+  overflow: hidden;
+  max-height: fit-content;
+  background-color: white;
 }
 
 .transcription {
@@ -213,29 +220,41 @@ button {
   min-width: 0;
   overflow-wrap: anywhere;
   font-weight: bold;
-  border: 1px solid #005176;
+  padding: 2px;
+  background-color: #f2f8ff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 2px;
 }
 
 .signalLabel {
   grid-column: 1;
-  border: 1px solid #005176;
-}
-
-.signalContent {
-  grid-column: 2;
-  overflow: hidden;
-  border: 1px solid #005176;
+  font-weight: bold;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2px;
+  background-color: #f2f8ff;
+  margin: 2px;
 }
 
 .sectionSpacer {
   grid-column: 2;
+  background-color: white;
 }
 
 .timelinedAnnotations {
   overflow: hidden;
-  border: 1px solid #005176;
+  background-color: white;
 }
 
-.annotations > div:not(.transcription):not(.timelinedAnnotations) {
-  border: 1px solid #005176;
+.speakers {
+  font-weight: bold;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2px;
+  margin: 2px;
+  background-color: #f2f8ff;
 }

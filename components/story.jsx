@@ -1,6 +1,8 @@
 import Navbar from "./Navbar.jsx";
+import TranscriptionWords from "./TranscriptionWords.jsx";
 import { useParams, Link } from "react-router-dom";
 import { Fragment, useState } from "react";
+import { useEffect } from "react";
 import {
   getEventById,
   getVideoById,
@@ -8,17 +10,60 @@ import {
 } from "../src/eventsData.js";
 import { useVideoPlayer } from "../src/useVideoPlayer.js";
 import styles from "./Story.module.css";
+import { WaveformChart, SpectrogramChart, PitchChart } from "C:\\Users\\crosi\\Desktop\\storytool\\components\\AudioAnalysisViewer.jsx"
 
+const transcriptionFiles = import.meta.glob(
+  "../src/transcription/*.json",
+  {
+    eager: true,
+    import: "default",
+  }
+);
+console.log('transcriptionFiles', transcriptionFiles)
+
+const praatFiles = import.meta.glob(
+  "../src/praat/*.json",
+  {
+    eager: true,
+    import: "default",
+  }
+);
 function Story() {
   const [isMetadataVisible, setIsMetadataVisible] = useState(false);
+  const [audioAnalysis, setAudioAnalysis] = useState(null);
+  const [transcription, setTranscription] = useState(null);
   const { eventId, storyId } = useParams();
   const displayName = decodeURIComponent(eventId || "");
-  const storyEventId = storyId?.replace(/_story$/, "");
+  const storyEventId = storyId?.replace(/(?:_story|-story)$/i, "");
   const event = getEventById(storyEventId);
   const video = getVideoById(storyId);
+  const seekTo = (startSec) => {
+    if (videoRef.current) {
+      videoRef.current.currentTime = startSec;
+    }
+  };
+  const IdForFiles = storyEventId + "_Crop"
+
+useEffect(() => {
+  if (!storyId) return;
+
+  const transcriptionFile = Object.entries(transcriptionFiles).find(
+    ([path]) => path.includes(`${IdForFiles}_transcription.json`)
+  );
+
+  const praatFile = Object.entries(praatFiles).find(
+    ([path]) => path.includes(`${IdForFiles}_praat.json`)
+  );
+
+  setTranscription(transcriptionFile?.[1] ?? null);
+  setAudioAnalysis(praatFile?.[1] ?? null);
+}, [IdForFiles]);
+
+
   const {
     videoRef,
     isPlaying,
+    isPlayingBackwards,
     currentTime,
     duration,
     togglePlayback,
@@ -31,6 +76,7 @@ function Story() {
     handleTimeUpdate,
     handlePlay,
     handlePause,
+    togglePlaybackwards,
   } = useVideoPlayer();
   const participantCount = Math.max(
     0,
@@ -39,19 +85,17 @@ function Story() {
       10,
     ) || 0,
   );
-  const speakerTranscriptions = [
-    "The group discusses the opening scene and its main idea.",
-    "The second speaker explains the context and adds a different perspective.",
-    "The third speaker reflects on the result and summarizes the conversation.",
-  ];
+
   const speakerColors = ["#005176", "#a33f2b", "#2f6f4e"];
   const formatTime = (time) => {
-    const totalSeconds = Math.max(0, Math.floor(time));
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
+    const totalMs = Math.max(0, Math.round(time * 1000));
+    const minutes = Math.floor(totalMs / 60000);
+    const seconds = Math.floor((totalMs % 60000) / 1000);
+    const milliseconds = totalMs % 1000;
 
-    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}:${String(milliseconds).padStart(3, "0")}`;
   };
+
   const timelineWindowDuration = Math.min(20, duration);
   const timelineStart =
     duration > timelineWindowDuration
@@ -223,16 +267,31 @@ function Story() {
                       strokeLinejoin="round"
                     />
                   </svg>
-                </button>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 16 16"
-                  fill="none"
+                </button>{" "}
+                <button
+                  type="button"
+                  className={styles.controlButton}
+                  aria-label={isPlayingBackwards ? "Pause video" : "Play video"}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void togglePlaybackwards();
+                  }}
                 >
-                  <path d="M16 0L0 8L16 16V0Z" fill="#333333" />
-                </svg>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                  >
+                    {" "}
+                    {isPlayingBackwards ? (
+                      <path d="M2 1H5V15H2V1ZM11 1H14V15H11V1Z" />
+                    ) : (
+                      <path d="M16 0L0 8L16 16V0Z" fill="#333333" />
+                    )}
+                  </svg>
+                </button>
                 <button
                   type="button"
                   className={styles.controlButton}
@@ -368,16 +427,38 @@ function Story() {
         </div>
         <div className={styles.annotations}>
           <div className={styles.signalLabel}>Oscillogram</div>
-          <div className={styles.signalContent}>Oscillogram content</div>
+          <div className={styles.signalContent}>
+            {audioAnalysis?.waveform ? (
+              <WaveformChart waveform={audioAnalysis.waveform} />
+            ) : (
+              "Oscillogram unavailable"
+            )}
+          </div>
           <div className={styles.signalLabel}>Spectrogram</div>
-          <div className={styles.signalContent}>Spectrogram content</div>
+          <div className={styles.signalContent}>
+            {audioAnalysis?.spectrogram ? (
+              <SpectrogramChart spectrogram={audioAnalysis.spectrogram} />
+            ) : (
+              "Spectrogram unavailable"
+            )}
+          </div>
           <div className={styles.signalLabel}>F0</div>
-          <div className={styles.signalContent}>F0 content</div>
+          <div className={styles.signalContent}>
+            {audioAnalysis?.pitch ? (
+              <PitchChart
+                pitch={audioAnalysis.pitch}
+                duration={audioAnalysis.waveform.duration}
+              />
+            ) : (
+              "F0 unavailable"
+            )}
+          </div>
           <div className={styles.transcription}>Transcription</div>
           <div className={styles.sectionSpacer} aria-hidden="true" />
           {Array.from({ length: participantCount }, (_, index) => (
             <Fragment key={`participant-${index}`}>
               <div
+                className={styles.speakers}
                 style={{ color: speakerColors[index % speakerColors.length] }}
               >
                 S{index + 1}
@@ -386,8 +467,16 @@ function Story() {
                 className={styles.timelinedAnnotations}
                 style={{ color: speakerColors[index % speakerColors.length] }}
               >
-                {speakerTranscriptions[index] ||
-                  `Speaker ${index + 1} transcription.`}
+                {index === 0 && transcription?.word_segments ? (
+                  <TranscriptionWords
+                    words={transcription.word_segments}
+                    currentTime={currentTime}
+                    onSeek={seekTo}
+                    color={speakerColors[index % speakerColors.length]}
+                  />
+                ) : (
+                  `Speaker ${index + 1} transcription not available.`
+                )}
               </div>
             </Fragment>
           ))}

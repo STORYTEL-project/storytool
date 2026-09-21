@@ -96,7 +96,7 @@ export const getEventById = (eventId) =>
   events.find((event) => event.id === eventId) || null;
 
 export const getVideoById = (storyId) => {
-  const eventId = storyId?.replace(/_story$/, "");
+  const eventId = storyId?.replace(/(?:_story|-story)$/i, "");
   if (!eventId) return null;
 
   const videoEntry = Object.entries(videos).find(([filePath]) => {

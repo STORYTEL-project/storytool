@@ -4,28 +4,91 @@ const FRAME_DURATION = 1 / 30;
 
 export function useVideoPlayer() {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlayingBackwards, setIsPlayingBackwards] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const videoRef = useRef(null);
+  const reverseFrameRef = useRef(null);
+
+  const stopReversePlayback = () => {
+    if (reverseFrameRef.current) {
+      cancelAnimationFrame(reverseFrameRef.current);
+      reverseFrameRef.current = null;
+    }
+  };
 
   const togglePlayback = async () => {
-    if (!videoRef.current) return;
+    const video = videoRef.current;
+    if (!video) return;
 
-    if (videoRef.current.paused) {
+    stopReversePlayback();
+
+    if (video.paused) {
       try {
-        await videoRef.current.play();
+        video.playbackRate = 1;
+        await video.play();
+        setIsPlaying(true);
+        setIsPlayingBackwards(false);
       } catch (error) {
         console.error("Unable to play the video", error);
         setIsPlaying(false);
+        setIsPlayingBackwards(false);
       }
     } else {
-      videoRef.current.pause();
+      video.pause();
+      setIsPlaying(false);
+      setIsPlayingBackwards(false);
+    }
+  };
+
+  const togglePlaybackwards = async () => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    stopReversePlayback();
+
+    if (video.paused) {
+      const stepBackward = () => {
+        const currentVideo = videoRef.current;
+        if (!currentVideo) return;
+
+        const nextTime = currentVideo.currentTime - FRAME_DURATION;
+
+        if (nextTime <= 0) {
+          currentVideo.currentTime = 0;
+          currentVideo.pause();
+          setIsPlayingBackwards(false);
+          setIsPlaying(false);
+          stopReversePlayback();
+          return;
+        }
+
+        currentVideo.currentTime = nextTime;
+        reverseFrameRef.current = requestAnimationFrame(stepBackward);
+      };
+
+      try {
+        video.playbackRate = 1;
+        setIsPlaying(false);
+        setIsPlayingBackwards(true);
+        reverseFrameRef.current = requestAnimationFrame(stepBackward);
+      } catch (error) {
+        console.error("Unable to play the video backwards", error);
+        setIsPlayingBackwards(false);
+      }
+    } else {
+      video.pause();
+      setIsPlaying(false);
+      setIsPlayingBackwards(false);
     }
   };
 
   const skipBackward = () => {
     if (!videoRef.current) return;
-    videoRef.current.currentTime = Math.max(0, videoRef.current.currentTime - 1);
+    videoRef.current.currentTime = Math.max(
+      0,
+      videoRef.current.currentTime - 1,
+    );
   };
 
   const skipForward = () => {
@@ -70,9 +133,11 @@ export function useVideoPlayer() {
   return {
     videoRef,
     isPlaying,
+    isPlayingBackwards,
     currentTime,
     duration,
     togglePlayback,
+    togglePlaybackwards,
     skipBackward,
     skipForward,
     skipBackwardFrame,
@@ -80,7 +145,20 @@ export function useVideoPlayer() {
     handleLoadedMetadata,
     handleDurationChange,
     handleTimeUpdate,
-    handlePlay: () => setIsPlaying(true),
-    handlePause: () => setIsPlaying(false),
+    handlePlay: () => {
+      stopReversePlayback();
+      setIsPlaying(true);
+      setIsPlayingBackwards(false);
+    },
+    handlePlayBackwards: () => {
+      stopReversePlayback();
+      setIsPlayingBackwards(true);
+      setIsPlaying(false);
+    },
+    handlePause: () => {
+      stopReversePlayback();
+      setIsPlaying(false);
+      setIsPlayingBackwards(false);
+    },
   };
 }

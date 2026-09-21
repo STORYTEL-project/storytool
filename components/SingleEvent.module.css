@@ -83,13 +83,13 @@
   gap: 1rem;
 }
 
-.Stories > a {
+.singleStory{
   color: #005176;
   display: flex;
   background-color: rgb(235, 235, 235);
   border-radius: 5px;
-  height: 5vh;
-  align-items: center;
+  height: 6vh;
+  flex-direction: column;
 }
 
 .metadataCollapsed, .singleEventMetadataTitle {
@@ -103,4 +103,10 @@
   display: grid;
   grid-template-rows: 1fr 2fr;
   gap:5%;
+}
+
+.timespan {
+  margin-top: 1%;
+  font-style:italic;
+  font-size: 0.7rem;
 }
