@@ -1,8 +1,8 @@
 import Navbar from "./Navbar.jsx";
-import EventCards from "./eventCards.jsx";
+import EventCards from "./EventCards.jsx";
 import {
   events,
-  filesByContributor,
+  filesByID,
   getMetadataValue,
   getMetadataValues,
 } from "../src/eventsData.js";
@@ -46,12 +46,12 @@ function Events() {
       return selectedValues.includes(value);
     });
 
-  const filteredFiles = filesByContributor.filter(({ fileNames }) => {
+  const filteredFiles = filesByID.filter(({ fileNames }) => {
     const matchesLanguage =
       !selectedLanguages.length ||
       hasSelectedMetadata(
         fileNames,
-        "https://datacite-metadata-schema.readthedocs.io/en/4.7/properties/language/",
+        "http://purl.org/dc/terms/language",
         selectedLanguages,
         (value) => value,
       );
@@ -124,12 +124,13 @@ function Events() {
           )}
           <h2>Events</h2>
           <div className={styles.grid}>
-            {filteredFiles.map(({ contributor, displayName }) => {
+            {filteredFiles.map(({ id, displayName, fileNames }) => {
               return (
                 <EventCards
-                  key={contributor}
+                  key={id}
                   id={displayName}
                   title={displayName}
+                  storiesCount={fileNames?.length ?? 0}
                 />
               );
             })}

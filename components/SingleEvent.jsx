@@ -1,9 +1,9 @@
 import Navbar from "./Navbar.jsx";
 import { Link, useParams } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import {
   events,
-  filesByContributor,
+  filesByID,
   getMetadataValue,
   getMetadataValues,
 } from "../src/eventsData.js";
@@ -14,96 +14,124 @@ function SingleEvent() {
   const [isMetadataVisible, setIsMetadataVisible] = useState(true);
   const { eventId } = useParams();
   const authenticated = isAuthenticated();
-  const displayName = decodeURIComponent(eventId || "");
-  const contributorFiles = filesByContributor.find(
-    (group) => group.displayName === displayName,
-  );
-  const event = events.find(
-    (item) => item.fileName === contributorFiles?.fileNames[0],
-  );
+  const decodedId = decodeURIComponent(eventId || "");
+
+  const group =
+    filesByID.find((item) => item.displayName === decodedId) ||
+    filesByID.find((item) => item.id === decodedId) ||
+    null;
+
+  const displayName = group?.id || decodedId;
+  const event = events.find((item) => item.fileName === group?.fileNames?.[0]) || null;
+
+  const storyFiles = (group?.fileNames ?? [])
+    .map((fileName) => events.find((item) => item.fileName === fileName))
+    .filter(Boolean);
+
   const keywords = [
     ...new Set(
-      contributorFiles?.fileNames.flatMap((fileName) => {
-        const fileEvent = events.find((item) => item.fileName === fileName);
-        return getMetadataValues(fileEvent?.data, "http://schema.org/keywords");
-      }) || [],
+      storyFiles.flatMap((storyEvent) =>
+        getMetadataValues(storyEvent?.data, "http://schema.org/keywords"),
+      ),
     ),
   ];
 
-  const startEnd = [
-    ["Start", getMetadataValue(event?.data, "startOffset")],
-    ["End", getMetadataValue(event?.data, "endOffset")],
+  const storyStartEnd = (storyEvent) => [
+    [
+      "Start",
+      getMetadataValue(storyEvent?.data?.story, "https://schema.org/startTime"),
+    ],
+    [
+      "End",
+      getMetadataValue(storyEvent?.data?.story, "https://schema.org/endTime"),
+    ],
   ];
 
   const metadataFields = [
     ["Keywords", keywords.join(", ")],
-    ["Place", getMetadataValue(event?.data, "http://schema.org/EventVenue")],
-  [
-    "Participants ID",
-    getMetadataValues(
-      event?.data,
-      "http://www.ontologydesignpatterns.org/ont/dul/DUL.owl#hasParticipant"
-    ).join(", "),
-  ],
-    ["Date", getMetadataValue(event?.data, "http://schema.org/startDate")],
+    [
+      "Place",
+      getMetadataValue(event?.data?.story, "http://schema.org/EventVenue"),
+    ],
+    [
+      "Participants ID",
+      getMetadataValues(
+        event?.data?.story,
+        "https://schema.org/participant",
+      ).join(", "),
+    ],
+    [
+      "Date",
+      getMetadataValue(event?.data?.story, "http://schema.org/startDate"),
+    ],
     [
       "Language",
-      getMetadataValue(
-        event?.data,
-        "https://datacite-metadata-schema.readthedocs.io/en/4.7/properties/language/",
-      ),
+      getMetadataValue(event?.data?.story, "http://purl.org/dc/terms/language"),
     ],
     [
       "Number of Participants",
-      getMetadataValue(event?.data, "http://schema.org/partySize"),
+      getMetadataValue(event?.data?.story, "http://schema.org/partySize"),
     ],
     [
       "Age Range of the Participants",
-      `${getMetadataValue(event?.data, "http://schema.org/requiredMinAge") || "?"} - ${
-        getMetadataValue(event?.data, "http://schema.org/requiredMaxAge") || "?"
+      `${
+        getMetadataValue(event?.data?.story, "http://schema.org/requiredMinAge") ||
+        "?"
+      } - ${
+        getMetadataValue(event?.data?.story, "http://schema.org/requiredMaxAge") ||
+        "?"
       }`,
     ],
   ];
 
   return (
     <>
-      <Navbar></Navbar>
+      <Navbar />
       <div className={styles.main}>
-        <Link to="/">Home</Link> - <Link to="/events">Events</Link>
-        <h2>Event: {displayName}</h2>
+        <div className={styles.backTo}>
+          <Link to="/">Home</Link>
+          <span className={styles.separator}>›</span>
+          <Link to="/events">Events</Link>
+          <span className={styles.separator}>›</span>
+          <span className={styles.current}>{displayName}</span>
+        </div>
+
         <div className={styles.body}>
           <div className={styles.ListStories}>
             <h3>Stories</h3>
             <div className={styles.Stories}>
-              <div className={styles.singleStory}>
-                {contributorFiles?.fileNames.map((fileName) => {
-                  const fileEvent = events.find(
-                    (item) => item.fileName === fileName,
-                  );
-                  if (!fileEvent) return null;
+              {storyFiles.map((storyEvent) => {
+                const storyTitle = `${storyEvent.storyId}`;
+                const storyLink = `/events/${encodeURIComponent(displayName)}/${encodeURIComponent(storyTitle)}`;
 
-                  return authenticated ? (
-                    <Link
-                      key={fileName}
-                      to={`/events/${encodeURIComponent(displayName)}/${encodeURIComponent(fileEvent.id)}_story`}
-                    >
-                      {fileEvent.id}_story
+                return authenticated ? (
+                  <div key={storyEvent.fileName} className={styles.singleStory}>
+                    <Link to={storyLink}>{storyTitle}</Link>
+                    <div className={styles.timespan}>
+                      {storyStartEnd(storyEvent).map(([label, value], index) => (
+                        <Fragment key={`${storyEvent.fileName}-${label}`}>
+                          {index > 0 && <span> - </span>}
+                          <span>{value || `no ${label.toLowerCase()}`}</span>
+                        </Fragment>
+                      ))}
+                    </div>
+                    <Link to={storyLink}>
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path d="M9 18L15 12L9 6" />
+                      </svg>
                     </Link>
-                  ) : (
-                    <span key={fileName}>{fileEvent.id}_story</span>
-                  );
-                })}
-                <div className={styles.timespan}>
-                  {startEnd.map(([label, value], i) => (
-                    <>
-                      {i > 0 && <span> - </span>}
-                      <span>{value || `no ${label.toLowerCase()}`}</span>
-                    </>
-                  ))}
-                </div>
-              </div>
+                  </div>
+                ) : (
+                  <span key={storyEvent.fileName}>{storyEvent.id}</span>
+                );
+              })}
             </div>
           </div>
+
           <div className={styles.rightContainers}>
             {isMetadataVisible ? (
               <div className={styles.singleEventMetadata}>
@@ -120,6 +148,7 @@ function SingleEvent() {
                     </svg>
                   </button>
                 </div>
+
                 <div className={styles.metadata}>
                   {metadataFields.map(([label, value]) => (
                     <div className={styles.single} key={label}>
@@ -146,7 +175,10 @@ function SingleEvent() {
                 </button>
               </div>
             )}
-            <div className={styles.singleEventMetadata}>Event Analyses</div>
+
+            <div className={styles.singleEventMetadata}>
+              <h3>Event Analyses</h3>
+            </div>
           </div>
         </div>
       </div>

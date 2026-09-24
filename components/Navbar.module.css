@@ -1,6 +1,6 @@
 .nav {
     background-color: #005176;
-    height: 5vh;
+    height: 2vh;
     min-height: 48px;
     color: aliceblue;
     display: flex;
@@ -11,7 +11,7 @@
     margin: 0;
     width: 100%;
     box-sizing: border-box;
-    padding:2%
+    padding:1%
 }
 
 .nav a {
@@ -22,4 +22,8 @@
 
 img {
     width: 7vw;
+}
+
+.nav button {
+    height: unset;
 }

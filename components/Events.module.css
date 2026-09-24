@@ -12,13 +12,18 @@
   padding: 0.5rem 0.75rem;
   border: 1px solid #005176;
   border-radius: 4px;
-  color: #f2f8ff;
+  color: #F5F6F7;
   background-color: #005176;
   cursor: pointer;
 }
 
 .filterSection {
-  background-color: #f2f8ff;
+  background-color: #F5F6F7;
+  padding:2%;
+}
+
+.filterSection > input {
+  width: 90%;
 }
 
 .general {
@@ -31,27 +36,39 @@
 .grid {
   display: grid;
   grid-template-columns: auto auto auto auto;
-  gap: 0.5rem;
+  gap: 1rem;
 }
 
 .card {
-  background-color: #f2f8ff; /* lighter than the page background */
+  background-color: #F5F6F7; /* lighter than the page background */
   color: #005176;
   padding: 1rem;
   border-radius: 10px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
 }
 
-svg {
-  stroke: grey;
-  stroke-width: 1;
+.cardInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.storiesCount {
+  font-size: 0.85rem;
+  color: #005176;
+  opacity: 0.75;
+}
+
+.card svg {
+  stroke: currentColor;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  width: 40px;
-  height: 40px;
+  width: 1.25rem;
+  height: 1.25rem;
   flex-shrink: 0;
 }
 
@@ -63,5 +80,15 @@ svg {
 
 #closePanel {
   width: 20px;
-  align-self: flex-end;
+  
+}
+
+.showMoreButton {
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  background-color: unset;
+  color: black;
+  cursor: pointer;
+  height: unset;
+  width: 100%;
 }

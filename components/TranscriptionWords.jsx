@@ -1,4 +1,4 @@
-import { useRef, useEffect, useMemo } from "react";
+import { useRef, useMemo, useState, useLayoutEffect } from "react";
 
 // Binary search — words must be sorted by `start`. Skips entries with no timing.
 function findActiveWordIndex(words, timeSec) {
@@ -23,8 +23,19 @@ function findActiveWordIndex(words, timeSec) {
   return result;
 }
 
-function TranscriptionWords({ words, currentTime, onSeek, color }) {
-  const wordRefs = useRef([]);
+const BASE_FONT_PX = 13;
+
+function TranscriptionWords({ words, currentTime, onSeek, color, windowStart = 0, windowDuration }) {
+  const containerRef = useRef(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver((entries) => setContainerWidth(entries[0].contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Filter out words WhisperX couldn't align (no start/end)
   const timedWords = useMemo(
@@ -37,34 +48,48 @@ function TranscriptionWords({ words, currentTime, onSeek, color }) {
     [timedWords, currentTime],
   );
 
-  useEffect(() => {
-    if (activeIndex >= 0 && wordRefs.current[activeIndex]) {
-      wordRefs.current[activeIndex].scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-        inline: "center",
-      });
+  const winStart = windowStart ?? 0;
+  const winEnd = winStart + (windowDuration || 0);
+
+  // Position every word by its real timestamp (same mapping the timeline/oscillogram use).
+  // Dense speech may visually overlap rather than shrinking text or hiding words.
+  const positioned = [];
+  if (windowDuration && containerWidth > 0) {
+    for (let i = 0; i < timedWords.length; i++) {
+      const w = timedWords[i];
+      if (w.end < winStart || w.start > winEnd) continue;
+      const leftPx = ((w.start - winStart) / windowDuration) * containerWidth;
+      positioned.push({ w, i, leftPx });
     }
-  }, [activeIndex]);
+  }
 
   return (
-    <span style={{ color }}>
-      {timedWords.map((w, i) => (
-        <span
-          key={i}
-          ref={(el) => (wordRefs.current[i] = el)}
-          onClick={() => onSeek?.(w.start)}
-          style={{
-            cursor: onSeek ? "pointer" : "default",
-            fontWeight: i === activeIndex ? 700 : 400,
-            textDecoration: i === activeIndex ? "underline" : "none",
-            opacity: i < activeIndex ? 0.6 : 1,
-          }}
-        >
-          {w.word}{" "}
-        </span>
-      ))}
-    </span>
+    <div ref={containerRef} style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
+      {positioned.map(({ w, i, leftPx }) => {
+        const isActive = i === activeIndex;
+        return (
+          <span
+            key={i}
+            onClick={() => onSeek?.(w.start)}
+            style={{
+              position: "absolute",
+              left: leftPx,
+              top: 0,
+              whiteSpace: "nowrap",
+              color,
+              fontSize: BASE_FONT_PX,
+              lineHeight: "2rem",
+              cursor: onSeek ? "pointer" : "default",
+              fontWeight: isActive ? 700 : 400,
+              textDecoration: isActive ? "underline" : "none",
+              opacity: i < activeIndex ? 0.6 : 1,
+            }}
+          >
+            {w.word}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 

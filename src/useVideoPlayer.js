@@ -4,11 +4,31 @@ const FRAME_DURATION = 1 / 30;
 
 export function useVideoPlayer() {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [volume, setVolumeState] = useState(1);
+
   const [isPlayingBackwards, setIsPlayingBackwards] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const videoRef = useRef(null);
   const reverseFrameRef = useRef(null);
+
+  const volumeMute = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = !isMuted;
+    setIsMuted(!isMuted);
+  };
+
+  const setVolume = (nextVolume) => {
+    const video = videoRef.current;
+    const clamped = Math.min(1, Math.max(0, nextVolume));
+    setVolumeState(clamped);
+    if (!video) return;
+    video.volume = clamped;
+    video.muted = clamped === 0;
+    setIsMuted(clamped === 0);
+  };
 
   const stopReversePlayback = () => {
     if (reverseFrameRef.current) {
@@ -136,6 +156,10 @@ export function useVideoPlayer() {
     isPlayingBackwards,
     currentTime,
     duration,
+    volumeMute,
+    isMuted,
+    volume,
+    setVolume,
     togglePlayback,
     togglePlaybackwards,
     skipBackward,
