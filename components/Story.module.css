@@ -18,13 +18,13 @@
 
 @media (min-width: 2560px) {
   .videoContainer {
-    --player-width: 1100px;
+    --player-width: 1000px;
   }
 }
 
 @media (min-width: 1920px) and (max-width: 2559px) {
   .videoContainer {
-    --player-width: 900px;
+    --player-width: 650px;
   }
 }
 
@@ -222,10 +222,8 @@ h2 {
   grid-template-columns: 0.05fr 3fr;
 }
 
-.metadataPopup {
+.Leftpopup {
   position: absolute;
-  top: calc(13vh + 0.5rem);
-  left: calc(100% + 1rem);
   z-index: 2;
   width: 10rem;
   padding: 1rem;
@@ -236,8 +234,42 @@ h2 {
   font-size: 12px;
 }
 
-.metadataPopup h3,
-.metadataPopup p {
+.metadataPopup {
+  top: calc(13vh + 0.5rem);
+  left: calc(100% + 1rem);
+}
+.BookmarksPopup {
+  top: calc(20vh + 0.5rem);
+  left: calc(100% + 1rem);
+}
+
+.filtersPopup {
+  top: calc(6vh + 0.5rem);
+  left: calc(100% + 1rem);
+}
+
+.DownloadPopup {
+  top: calc(27vh + 0.5rem);
+  left: calc(100% + 1rem);
+}
+.downloadButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.downloadButtons > button {
+  width: 100%;
+  height: fit-content;
+  padding: 0.5rem;
+  font-size: 0.7rem;
+  display: flex;
+  gap: 0.5rem;
+  flex-direction: row;
+}
+
+.Leftpopup h3,
+.Leftpopup p {
   margin: 0 0 0.5rem;
 }
 
@@ -334,8 +366,22 @@ button {
   pointer-events: none;
 }
 
-.annotationPlayhead svg,
+.annotationPlayhead svg {
+  position: absolute;
+  inset: 0;
+}
+
 .annotationPlayhead rect {
+  pointer-events: auto;
+}
+
+.playhead.annotationPlayheadPopup {
+  position: fixed;
+  width: max-content;
+  min-width: min(138px, 100%);
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
   pointer-events: auto;
 }
 
@@ -359,7 +405,9 @@ button {
   height: clamp(65px, 6vw, 130px);
 }
 
-.transcription {
+.transcription,
+.translation,
+.glossing {
   grid-column: 1;
   max-width: 8vw;
   min-width: 0;
@@ -397,7 +445,6 @@ button {
 
 .signalLabelLast {
   margin-bottom: 2px;
- 
 }
 
 .sectionSpacer {
@@ -415,6 +462,12 @@ button {
   border-bottom: 1px solid #d6e4ef;
 }
 
+.glossingAnnotations {
+  height: auto;
+  min-height: 2rem;
+  overflow: visible;
+}
+
 .timelinedAnnotationsLast {
   border-bottom: none;
 }
@@ -427,13 +480,22 @@ button {
   align-items: center;
   padding: 2px;
   margin: 0 2px;
-  background-color: #f5f6f7;
   border-bottom: 1px solid #d6e4ef;
+  background-color: #f5f6f7;
+  color: white;
+}
+
+.speakerLabel {
+  display: inline-block;
+  padding: 2px;
+  background-color: #f5f6f7;
+  border-radius: 4px;
+  width: 2rem;
+  text-align: center;
 }
 
 .speakersLast {
   margin-bottom: 2px;
-  border-bottom-left-radius: 10px;
   border-bottom: none;
 }
 
@@ -469,7 +531,7 @@ button {
   padding: 8px 10px;
   font-size: 11px;
   line-height: 1.4;
-  z-index: 10;
+  z-index: 100;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   display: grid;
   grid-template-columns: auto 1fr;
@@ -479,8 +541,6 @@ button {
   row-gap: 2px;
   white-space: nowrap;
 }
-
-
 
 .playheadTop {
   grid-column: 1 / -1;
@@ -495,5 +555,23 @@ button {
   font-weight: bold;
   margin-top: 4px;
   padding-top: 4px;
-  
+}
+
+.playheadSpeaker {
+  background-color: rgba(139, 92, 246, 1);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: white;
+}
+
+.speakersPopup {
+  font-weight: bold;
+  font-size: 0.7rem;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2px;
+  margin: 0 2px;
+  background-color: #f5f6f7;
+  color: white;
 }

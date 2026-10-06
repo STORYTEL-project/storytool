@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import styles from "./Story.module.css";
 
 const colors = {
@@ -239,10 +240,10 @@ export function WaveformChart({
             }}
           >
             <div className={styles.playheadTop}>
-              <span>{playheadPopup.time.toFixed(3)}s</span>
+              <span>{formatClock(playheadPopup.time)}</span>
               <span>S1</span>
             </div>
-            <div className={styles.playheadTitle}>Speech</div>
+            
           </div>
         )}
     </div>
@@ -255,26 +256,82 @@ export function AnnotationPlayhead({
   windowDuration,
   pitch,
   words,
+  translation,
+  glossing,
 }) {
   const width = 1000;
   const height = 1000;
   const [playheadPopup, setPlayheadPopup] = useState(false);
+  const [popupLeft, setPopupLeft] = useState(0);
+  const [popupTop, setPopupTop] = useState(8);
+  const [popupMaxHeight, setPopupMaxHeight] = useState(0);
+  const [popupMaxWidth, setPopupMaxWidth] = useState(0);
+  const [popupAnchor, setPopupAnchor] = useState({ x: 8, y: 8 });
+  const playheadRef = useRef(null);
+  const popupRef = useRef(null);
   const playheadX = windowDuration
     ? (((currentTime ?? windowStart) - windowStart) / windowDuration) * width
     : null;
 
+  useLayoutEffect(() => {
+    if (!playheadPopup) return undefined;
+
+    const updatePopupPosition = () => {
+      const popupBounds = popupRef.current?.getBoundingClientRect();
+      const popupHeight = popupBounds?.height ?? 160;
+      const availableHeight = Math.max(0, window.innerHeight - 16);
+      const availableWidth = Math.max(0, window.innerWidth - 16);
+      const popupWidth = Math.min(popupBounds?.width ?? 158, availableWidth);
+
+      setPopupTop(
+        Math.max(
+          8,
+          Math.min(popupAnchor.y - 31, window.innerHeight - popupHeight - 8),
+        ),
+      );
+      const overlayBounds = playheadRef.current?.getBoundingClientRect();
+      const lineX = overlayBounds
+        ? overlayBounds.left + ((playheadX ?? 0) / width) * overlayBounds.width
+        : popupAnchor.x;
+      setPopupLeft(
+        Math.max(
+          8,
+          Math.min(
+            lineX > window.innerWidth * 0.75
+              ? lineX - popupWidth - 8
+              : lineX + 8,
+            window.innerWidth - popupWidth - 8,
+          ),
+        ),
+      );
+      setPopupMaxHeight(availableHeight);
+      setPopupMaxWidth(availableWidth);
+    };
+
+    updatePopupPosition();
+    window.addEventListener("resize", updatePopupPosition);
+    return () => {
+      window.removeEventListener("resize", updatePopupPosition);
+    };
+  }, [playheadPopup, popupAnchor, playheadX]);
+
   if (playheadX == null) return null;
 
-  const playheadPercent = Math.min(Math.max((playheadX / width) * 100, 0), 100);
   const f0AtTime = playheadPopup
     ? findF0AtTime(pitch, currentTime ?? windowStart)
     : null;
   const transcription = playheadPopup
     ? findWordAtTime(words, currentTime ?? windowStart)
     : null;
+  const translatedText = playheadPopup
+    ? findWordAtTime(translation, currentTime ?? windowStart)
+    : null;
+  const glossText = playheadPopup
+    ? findGlossAtTime(glossing, currentTime ?? windowStart)
+    : null;
 
   return (
-    <div className={styles.annotationPlayhead}>
+    <div ref={playheadRef} className={styles.annotationPlayhead}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
@@ -295,6 +352,7 @@ export function AnnotationPlayhead({
           onPointerDown={(event) => {
             event.preventDefault();
             event.stopPropagation();
+            setPopupAnchor({ x: event.clientX, y: event.clientY });
             setPlayheadPopup((isOpen) => !isOpen);
           }}
         />
@@ -309,33 +367,50 @@ export function AnnotationPlayhead({
         />
       </svg>
 
-      {playheadPopup && (
-        <div
-          className={styles.playhead}
-          style={{
-            position: "absolute",
-            left: `${Math.min(Math.max(playheadPercent + 1, 1), 84)}%`,
-            top: "8px",
-            minWidth: "138px",
-          }}
-        >
-          <div className={styles.playheadTop}>
-            <span>{(currentTime ?? windowStart).toFixed(3)}s</span>
-            <span>S1</span>
-          </div>
-          <div className={styles.playheadTitle}>Acoustic</div>
-          <div className={styles.playheadLabel}>F0:</div>
-          <div>{f0AtTime != null ? `${f0AtTime.toFixed(1)} Hz` : "—"}</div>
-          <div className={styles.playheadTitle}>Speech</div>
-          <div className={styles.playheadLabel}>Transcription:</div>
-          <div>{transcription ?? "—"}</div>
-        </div>
-      )}
+      {playheadPopup &&
+        createPortal(
+          <div
+            ref={popupRef}
+            className={`${styles.playhead} ${styles.annotationPlayheadPopup}`}
+            style={{
+              left: `${popupLeft}px`,
+              top: `${popupTop}px`,
+              maxHeight: `${popupMaxHeight}px`,
+              maxWidth: `${popupMaxWidth}px`,
+              overflowY: "auto",
+              visibility: popupMaxHeight > 0 ? "visible" : "hidden",
+            }}
+          >
+            <div className={styles.playheadTop}>
+              <span>{formatClock(currentTime ?? windowStart)}</span>
+              <span className={styles.playheadSpeaker}>S1</span>
+            </div>
+            <div className={styles.playheadTitle}>Acoustic</div>
+            <div className={styles.playheadLabel}>F0:</div>
+            <div>{f0AtTime != null ? `${f0AtTime.toFixed(1)} Hz` : "—"}</div>
+            <div className={styles.playheadTitle}>Speech</div>
+            <div className={styles.playheadLabel}>Transcription:</div>
+            <div>{transcription ?? "—"}</div>
+            <div className={styles.playheadLabel}>Translation:</div>
+            <div>{translatedText ?? "—"}</div>
+            <div className={styles.playheadLabel}>Glossing:</div>
+            <div>{glossText ?? "—"}</div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
 
 /* ---------------- Spettrogramma (canvas heatmap) ---------------- */
+
+function formatClock(time) {
+  const totalMs = Math.max(0, Math.round((time ?? 0) * 1000));
+  const minutes = Math.floor(totalMs / 60000);
+  const seconds = Math.floor((totalMs % 60000) / 1000);
+  const ms = totalMs % 1000;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}:${String(ms).padStart(3, "0")}`;
+}
 
 function findF0AtTime(pitch, time) {
   if (!pitch?.times?.length) return null;
@@ -358,7 +433,20 @@ function findWordAtTime(words, time) {
   const match = words.find(
     (w) => w.start != null && w.end != null && time >= w.start && time < w.end,
   );
-  return match?.word ?? null;
+  return match?.word ?? match?.text ?? null;
+}
+
+function findGlossAtTime(words, time) {
+  if (!words?.length) return null;
+
+  const match = words.find(
+    (word) =>
+      word.start != null &&
+      word.end != null &&
+      time >= word.start &&
+      time < word.end,
+  );
+  return match?.gloss ?? null;
 }
 
 export function SpectrogramChart({
@@ -413,24 +501,30 @@ export function SpectrogramChart({
     const nTime = times.length;
     const range = db_max - db_min || 1;
     const step = nTime > 1 ? times[1] - times[0] : winDuration || 1;
-    const cellWpx = winDuration ? (step / winDuration) * width : width;
     const cellH = height / nFreq;
+    const snapDown = (value) => Math.floor(value * dpr) / dpr;
+    const snapUp = (value) => Math.ceil(value * dpr) / dpr;
 
     for (let t = 0; t < nTime; t++) {
       const time = times[t];
-      if (time < winStart - step || time > winStart + winDuration + step)
-        continue;
-      const x = ((time - winStart) / winDuration) * width;
+      const leftTime =
+        t === 0 ? time - step / 2 : (times[t - 1] + time) / 2;
+      const rightTime =
+        t === nTime - 1 ? time + step / 2 : (time + times[t + 1]) / 2;
+      if (rightTime < winStart || leftTime > winStart + winDuration) continue;
+      const left = snapDown(
+        Math.max(0, ((leftTime - winStart) / winDuration) * width),
+      );
+      const right = snapUp(
+        Math.min(width, ((rightTime - winStart) / winDuration) * width),
+      );
       for (let f = 0; f < nFreq; f++) {
         const norm = (matrix[f][t] - db_min) / range; // 0..1
         ctx.fillStyle = dbToColor(norm);
         // riga 0 = frequenza più bassa -> disegna dal basso verso l'alto
-        ctx.fillRect(
-          x - cellWpx / 2,
-          height - (f + 1) * cellH,
-          cellWpx + 1,
-          cellH + 1,
-        );
+        const top = snapDown(height - (f + 1) * cellH);
+        const bottom = snapUp(height - f * cellH);
+        ctx.fillRect(left, top, right - left, bottom - top);
       }
     }
   }, [spectrogram, winStart, winDuration, size]);
