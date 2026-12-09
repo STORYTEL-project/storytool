@@ -6,7 +6,6 @@ import { useParams, Link } from "react-router-dom";
 import { Fragment, useState } from "react";
 import { useEffect } from "react";
 import {
-  getVideoById,
   getEventById,
   getMetadataValue,
 } from "../src/eventsData.js";
