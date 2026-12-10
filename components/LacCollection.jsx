@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 // Base URL dell'API. In sviluppo, se il browser blocca le richieste per CORS,
 // imposta VITE_LAC_API_BASE=/lac-api e usa il proxy di Vite (vedi vite.config.js).
 const API_BASE = import.meta.env.VITE_LAC_API_BASE ?? "https://lac.uni-koeln.de/api/v2";
+const VIDEO_PROXY = import.meta.env.VITE_LAC_VIDEO_PROXY;
 
 // Hook: GET <API_BASE>/<path> con annullamento automatico quando il componente
 // si smonta o cambia il percorso.
@@ -86,20 +87,40 @@ export function LacCollectionList({ token }) {
 import { forwardRef } from "react";
 
 export const LacVideo = forwardRef(function LacVideo(
-  { resourceId, children, ...videoProps },
+  { resourceId, children, onError, ...videoProps },
   ref,
 ) {
+  const [failedVideo, setFailedVideo] = useState(null);
+
   if (!resourceId) return null;
+  const resourcePath = `/resources/${encodeURIComponent(resourceId)}/stream/`;
+  const proxyUrl = VIDEO_PROXY ? new URL(VIDEO_PROXY) : null;
+  proxyUrl?.searchParams.set("id", resourceId);
 
   return (
-    <video
-      ref={ref}
-      src={`${API_BASE}/resources/${encodeURIComponent(resourceId)}/stream/`}
-      preload="metadata"
-      {...videoProps}
-    >
-      {children}
-    </video>
+    <>
+      <video
+        ref={ref}
+        crossOrigin={proxyUrl ? "anonymous" : undefined}
+        src={proxyUrl?.href ?? `${API_BASE}${resourcePath}`}
+        preload="metadata"
+        {...videoProps}
+        onError={(event) => {
+          setFailedVideo(resourceId);
+          onError?.(event);
+        }}
+      >
+        {children}
+      </video>
+      {failedVideo === resourceId && (
+        <p role="status">
+          The video couldn’t play here.{" "}
+          <a href={`https://lac.uni-koeln.de/api/v2${resourcePath}`} target="_blank" rel="noopener noreferrer">
+            Open the video on LAC
+          </a>
+        </p>
+      )}
+    </>
   );
 });
 
