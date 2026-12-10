@@ -1,25 +1,21 @@
 import Navbar from "./Navbar.jsx";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { useState } from "react";
 import {
   events,
-  filesByID,
+  getEventGroup,
   getMetadataValue,
   getMetadataValues,
+  getVideoPath,
 } from "../src/eventsData.js";
 import styles from "./SingleEvent.module.css";
 
 function SingleEvent() {
   const [isMetadataVisible, setIsMetadataVisible] = useState(true);
   const { eventId } = useParams();
-  const decodedId = decodeURIComponent(eventId || "");
-
-  const group =
-    filesByID.find((item) => item.displayName === decodedId) ||
-    filesByID.find((item) => item.id === decodedId) ||
-    null;
-
-  const displayName = group?.id || decodedId;
+  const group = getEventGroup(eventId);
+  if (!group) return <Navigate to="/events" replace />;
+  const displayName = group.displayName;
   const event = events.find((item) => item.fileName === group?.fileNames?.[0]) || null;
 
   const storyFiles = (group?.fileNames ?? [])
@@ -95,7 +91,20 @@ function SingleEvent() {
         </div>
 
         <div className={styles.body}>
-
+          {group?.videos.length > 0 && (
+            <section>
+              <h2>Videos</h2>
+              <ul>
+                {group.videos.map((video) => (
+                  <li key={video.id}>
+                    <Link to={getVideoPath(eventId, video.id)}>
+                      {video.filename ?? video.metadataId ?? video.id}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <div className={styles.rightContainers}>
             {isMetadataVisible ? (
               <div className={styles.singleEventMetadata}>

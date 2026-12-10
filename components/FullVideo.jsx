@@ -2,13 +2,15 @@
 import TranscriptionWords from "./TranscriptionWords.jsx";
 import TranslationPhrase from "./TranslationPhrase.jsx";
 import { LacVideo } from "./LacCollection";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, Navigate } from "react-router-dom";
 import { Fragment, useState } from "react";
 import { useEffect } from "react";
 import {
   getEventById,
-  getLacBundleTitle,
+  getEventGroup,
+  getEventPath,
   getMetadataValue,
+  getVideoPath,
 } from "../src/eventsData.js";
 import { useVideoPlayer } from "../src/useVideoPlayer.js";
 import styles from "./FullVideo.module.css";
@@ -39,10 +41,6 @@ const audioAnalysisFiles = import.meta.glob(
   ["../src/praat/*.json", "!../src/praat/index.json"],
   { eager: true, query: "?url", import: "default" },
 );
-const videoResourceId = "019d0102-6b01-7992-b526-3f5570ddcb77";
-const analysisFileByResourceId = {
-  "019d0102-6b01-7992-b526-3f5570ddcb77": "../src/praat/download.json",
-};
 const praatCsvFiles = import.meta.glob("../src/praat/*.csv", {
   eager: true,
   query: "?raw",
@@ -57,6 +55,22 @@ const bookmarkColors = [
   "#9333EA",
 ];
 function FullVideo() {
+  const { eventId, videoId } = useParams();
+  const event = getEventGroup(eventId);
+  if (!event) return <Navigate to="/events" replace />;
+  const video = event.videos.find((item) => item.id === videoId);
+  if (!video) {
+    const legacyVideo = event.videos.find(
+      (item) => item.metadataId && `${eventId}_video` === videoId,
+    );
+    const path = legacyVideo ? getVideoPath(eventId, legacyVideo.id) : getEventPath(eventId);
+    return <Navigate to={path} replace />;
+  }
+
+  return <VideoPlayer key={video.id} event={event} video={video} />;
+}
+
+function VideoPlayer({ event, video }) {
   const playbackSpeeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
   const [isMetadataVisible, setIsMetadataVisible] = useState(false);
   const [isBookmarksVisible, setIsBookmarksVisible] = useState(false);
@@ -95,20 +109,19 @@ function FullVideo() {
   const [isSpeedMenuOpen, setIsSpeedMenuOpen] = useState(false);
   const [customPlaybackRate, setCustomPlaybackRate] = useState("");
   const [speedError, setSpeedError] = useState("");
-  const { eventId, videoId } = useParams();
-  const displayName = decodeURIComponent(eventId || "");
-  const videoTitle = getLacBundleTitle(displayName) ?? videoId;
-  const baseVideoId = String(videoId ?? "").replace(/(?:_Video|-Video)$/i, "");
+  const videoId = video.id;
+  const videoTitle = video.filename ? event.displayName : video.metadataId ?? videoId;
+  const baseVideoId = (video.metadataId ?? videoId).replace(/(?:_Video|-Video)$/i, "");
   const audioAnalysisUrl =
     audioAnalysisFiles[`../src/praat/${videoId}.json`] ??
     audioAnalysisFiles[`../src/praat/${baseVideoId}.json`] ??
     audioAnalysisFiles[`../src/praat/${baseVideoId}_Video.json`] ??
     audioAnalysisFiles[`../src/praat/${baseVideoId}-Video.json`] ??
-    audioAnalysisFiles[analysisFileByResourceId[videoResourceId]];
+    (video.analysisFile && audioAnalysisFiles[`../src/praat/${video.analysisFile}`]);
   const audioAnalysis = loadedAnalysis?.url === audioAnalysisUrl
     ? loadedAnalysis?.data
     : null;
-  const metadata = getEventById(baseVideoId)?.data;
+  const metadata = video.metadataId ? getEventById(video.metadataId)?.data : null;
   const seekTo = (startSec) => {
     if (videoRef.current) {
       videoRef.current.currentTime = startSec;
@@ -116,8 +129,6 @@ function FullVideo() {
   };
 
   useEffect(() => {
-    if (!videoId) return;
-
     const transcriptionFile = Object.entries(transcriptionFiles).find(
       ([path]) => path.includes(`${baseVideoId}.json`),
     );
@@ -633,7 +644,7 @@ function FullVideo() {
             </div>
             <div className={styles.videoContainer}>
               <LacVideo
-                resourceId={videoResourceId}
+                resourceId={videoId}
                 ref={videoRef}
                 className={styles.video}
                 playsInline

@@ -1,7 +1,8 @@
 import lacBundleTitle from "./lacBundleTitle.json";
 
-export const getLacBundleTitle = (eventId) =>
-  eventId === lacBundleTitle.eventId ? lacBundleTitle.title : undefined;
+export const getEventPath = (eventId) => `/events/${encodeURIComponent(eventId)}`;
+export const getVideoPath = (eventId, videoId) =>
+  `${getEventPath(eventId)}/${encodeURIComponent(videoId)}`;
 
 const files = import.meta.glob("./metadata/*.json", {
   eager: true,
@@ -145,27 +146,37 @@ export const getEventById = (eventId) =>
     (event) => event.id === eventId || event.videoId === eventId,
   ) || null;
 
-export const filesByID = Object.values(
-  events.reduce((groupedFiles, event) => {
-    const id =
-      event.id ||
-      getMetadataValue(event.data?.video, "http://purl.org/dc/terms/identifier");
+const groupedEvents = new Map();
+for (const event of events) {
+  if (!event.id) continue;
 
-    if (!id) return groupedFiles;
+  if (!groupedEvents.has(event.id)) {
+    groupedEvents.set(event.id, {
+      id: event.id,
+      displayName: event.id,
+      videos: [],
+      fileNames: [],
+    });
+  }
 
-    if (!groupedFiles[id]) {
-      groupedFiles[id] = {
-        id,
-        displayName: `${id}`,
-        videoId: `${id}_video`,
-        fileNames: [],
-      };
-    }
+  const group = groupedEvents.get(event.id);
+  const videoId = event.videoId;
+  if (!group.videos.some((video) => video.id === videoId)) {
+    group.videos.push({ id: videoId, metadataId: event.videoId });
+  }
+  group.fileNames.push(event.fileName);
+}
 
-    groupedFiles[id].fileNames.push(event.fileName);
-    return groupedFiles;
-  }, {}),
-);
+const localBundle = groupedEvents.get(lacBundleTitle.eventId);
+groupedEvents.set(lacBundleTitle.eventId, {
+  id: lacBundleTitle.eventId,
+  displayName: lacBundleTitle.title,
+  videos: lacBundleTitle.videos,
+  fileNames: localBundle?.fileNames ?? [],
+});
+
+export const filesByID = [...groupedEvents.values()];
+export const getEventGroup = (eventId) => groupedEvents.get(eventId);
 
 const metadataPlaces = events
   .map((event) =>

@@ -1,5 +1,12 @@
 {
-  "eventId": "UBO_1111",
+  "eventId": "0000-0000-0000-43E3",
   "handle": "hdl:11341/0000-0000-0000-43E3",
-  "title": "Enu okuye plant antitheft sign in Onko Yoruba communities"
+  "title": "Enu okuye plant antitheft sign in Onko Yoruba communities",
+  "videos": [
+    {
+      "id": "019d0102-6b01-7992-b526-3f5570ddcb77",
+      "filename": "AaleAntitheftSignInterview_001_part1.mp4",
+      "analysisFile": "download.json"
+    }
+  ]
 }

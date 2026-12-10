@@ -122,16 +122,16 @@ function Events() {
         <div className={styles.general}>
           <h2>Events</h2>
           <div className={styles.grid}>
-            {filteredFiles.map(({ id, displayName, videoId}) => {
-              return (
+            {filteredFiles.flatMap(({ id, displayName, videos }) =>
+              videos.map((video) => (
                 <EventCards
-                  key={id}
-                  id={displayName}
-                  id_video={videoId}
+                  key={video.id}
+                  eventId={id}
                   title={displayName}
+                  video={video}
                 />
-              );
-            })}
+              )),
+            )}
           </div>
         </div>
       </div>

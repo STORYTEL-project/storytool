@@ -94,7 +94,7 @@ export const LacVideo = forwardRef(function LacVideo(
   return (
     <video
       ref={ref}
-      src={`${API_BASE}/resources/${resourceId}/stream/`}
+      src={`${API_BASE}/resources/${encodeURIComponent(resourceId)}/stream/`}
       preload="metadata"
       {...videoProps}
     >
