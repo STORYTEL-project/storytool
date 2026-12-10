@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import {createBrowserRouter , RouterProvider} from 'react-router-dom'
+import { createBrowserRouter, createHashRouter, RouterProvider } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import Events from '../components/Events.jsx'
@@ -15,7 +15,10 @@ function ProtectedRoute({ children }) {
   return isAuthenticated() ? children : <Navigate to="/login" replace />;
 }
 
-const router = createBrowserRouter([
+const createRouter = import.meta.env.MODE === 'github-pages'
+  ? createHashRouter
+  : createBrowserRouter;
+const router = createRouter([
   {
     path: "/",
     element: <App />,
