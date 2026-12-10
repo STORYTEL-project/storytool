@@ -45,7 +45,6 @@ export function useVideoPlayer() {
 
     if (video.paused) {
       try {
-        video.playbackRate = 1;
         await video.play();
         setIsPlaying(true);
         setIsPlayingBackwards(false);
@@ -88,7 +87,6 @@ export function useVideoPlayer() {
       };
 
       try {
-        video.playbackRate = 1;
         setIsPlaying(false);
         setIsPlayingBackwards(true);
         reverseFrameRef.current = requestAnimationFrame(stepBackward);

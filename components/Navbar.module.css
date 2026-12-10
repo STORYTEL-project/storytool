@@ -1,7 +1,6 @@
 .nav {
     background-color: #005176;
-    height: 2vh;
-    min-height: 48px;
+    
     color: aliceblue;
     display: flex;
     flex-direction: row;
@@ -11,7 +10,7 @@
     margin: 0;
     width: 100%;
     box-sizing: border-box;
-    padding:1%
+    padding: 0.4rem clamp(1rem, 3vw, 2.5rem);
 }
 
 .nav a {
@@ -20,10 +19,24 @@
 
 }
 
-img {
-    width: 7vw;
+.nav h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    line-height: 1.3;
 }
 
 .nav button {
     height: unset;
+    padding: 0.25rem 0.75rem;
+    line-height: 1.3;
+}
+
+.signup span {
+    font-size: 0.85em;
+}
+
+.signup {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
 }

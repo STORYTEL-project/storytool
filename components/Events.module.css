@@ -1,25 +1,45 @@
 .main {
+  width: calc(100% - clamp(2rem, 4vw, 8rem));
+  margin-inline: 0 auto;
   display: grid;
-  grid-template-columns: 0.5fr 4fr;
+  grid-template-columns:   minmax(160px, 0.18fr) minmax(0, 1fr);
 }
 
 .mainWithoutFilter {
-  grid-template-columns: 1fr;
+    grid-template-columns: minmax(max-content, 160px) minmax(0, 1fr);
 }
 
 .openFilters {
+  justify-self: start;
+  width: max-content;
+  white-space: nowrap;
   margin-top: 1rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #005176;
-  border-radius: 4px;
+  padding: 0.65rem 1rem;
+  border: 2px solid #005176;
+  border-radius: 6px;
   color: #F5F6F7;
   background-color: #005176;
+  font-weight: 600;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
   cursor: pointer;
+}
+
+.openFilters:hover {
+  background-color: #003d59;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.25);
+}
+
+.openFilters:focus-visible {
+  outline: 3px solid #f0a500;
+  outline-offset: 2px;
 }
 
 .filterSection {
   background-color: #F5F6F7;
-  padding:2%;
+  color: #005176;
+  padding: clamp(1rem, 1.5vw, 1.5rem);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 .filterSection > input {
@@ -29,14 +49,14 @@
 .general {
   color: #005176;
   min-height: 100vh;
-  margin-left: 2vw;
-  margin-right: 2vw;
+  min-width: 0;
+  padding: 0 clamp(1rem, 2.5vw, 2.5rem);
 }
 
 .grid {
   display: grid;
-  grid-template-columns: auto auto auto auto;
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: clamp(0.75rem, 1.5vw, 1.25rem);
 }
 
 .card {
@@ -78,17 +98,61 @@
   justify-items: start;
 }
 
-#closePanel {
-  width: 20px;
-  
+.filter > div {
+  color: #000;
+}
+
+.filterHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.filterHeader h2 {
+  margin: 0;
+}
+
+.closePanel {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  padding: 0.4rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.closePanel svg {
+  display: block;
 }
 
 .showMoreButton {
   margin-top: 0.5rem;
   padding: 0.5rem 1rem;
   background-color: unset;
-  color: black;
+  color: #005176;
   cursor: pointer;
   height: unset;
   width: 100%;
+}
+
+@media (max-width: 760px) {
+  .main,
+  .mainWithoutFilter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mainWithoutFilter .openFilters {
+    margin: 0.75rem 1rem 0;
+  }
+
+  .filterSection {
+    max-height: 45vh;
+    overflow-y: auto;
+  }
+
+  .general {
+    padding-inline: 1rem;
+  }
 }

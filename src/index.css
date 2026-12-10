@@ -3,6 +3,13 @@ html, body {
   padding: 0;
 }
 
-body {
+*, *::before, *::after {
   box-sizing: border-box;
+}
+
+body {
+  overflow-x: clip;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: clamp(0.875rem, 0.82rem + 0.2vw, 1rem);
+  line-height: 1.5;
 }

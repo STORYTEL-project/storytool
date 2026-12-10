@@ -7,6 +7,7 @@ import { Fragment, useState } from "react";
 import { useEffect } from "react";
 import {
   getEventById,
+  getLacBundleTitle,
   getMetadataValue,
 } from "../src/eventsData.js";
 import { useVideoPlayer } from "../src/useVideoPlayer.js";
@@ -16,7 +17,7 @@ import {
   WaveformChart,
   SpectrogramChart,
   PitchChart,
-} from "C:\\Users\\crosi\\Desktop\\storytool\\components\\AudioAnalysisViewer.jsx";
+} from "./AudioAnalysisViewer.jsx";
 import GlossingWords from "./GlossingWords.jsx";
 import { buildElan, saveFile } from "./downloads.js";
 
@@ -34,10 +35,14 @@ const glossingFiles = import.meta.glob("../src/glossing/*.json", {
   import: "default",
 });
 
-const praatFiles = import.meta.glob("../src/praat/*.json", {
-  eager: true,
-  import: "default",
-});
+const audioAnalysisFiles = import.meta.glob(
+  ["../src/praat/*.json", "!../src/praat/index.json"],
+  { eager: true, query: "?url", import: "default" },
+);
+const videoResourceId = "019d0102-6b01-7992-b526-3f5570ddcb77";
+const analysisFileByResourceId = {
+  "019d0102-6b01-7992-b526-3f5570ddcb77": "../src/praat/download.json",
+};
 const praatCsvFiles = import.meta.glob("../src/praat/*.csv", {
   eager: true,
   query: "?raw",
@@ -81,7 +86,7 @@ function FullVideo() {
   const [showTranscription, setShowTranscription] = useState(true);
   const [showTranslation, setShowTranslation] = useState(true);
   const [showGlossing, setShowGlossing] = useState(true);
-  const [audioAnalysis, setAudioAnalysis] = useState(null);
+  const [loadedAnalysis, setLoadedAnalysis] = useState(null);
   const [transcription, setTranscription] = useState(null);
   const [translation, setTranslation] = useState(null);
   const [glossing, setGlossing] = useState(null);
@@ -92,7 +97,17 @@ function FullVideo() {
   const [speedError, setSpeedError] = useState("");
   const { eventId, videoId } = useParams();
   const displayName = decodeURIComponent(eventId || "");
+  const videoTitle = getLacBundleTitle(displayName) ?? videoId;
   const baseVideoId = String(videoId ?? "").replace(/(?:_Video|-Video)$/i, "");
+  const audioAnalysisUrl =
+    audioAnalysisFiles[`../src/praat/${videoId}.json`] ??
+    audioAnalysisFiles[`../src/praat/${baseVideoId}.json`] ??
+    audioAnalysisFiles[`../src/praat/${baseVideoId}_Video.json`] ??
+    audioAnalysisFiles[`../src/praat/${baseVideoId}-Video.json`] ??
+    audioAnalysisFiles[analysisFileByResourceId[videoResourceId]];
+  const audioAnalysis = loadedAnalysis?.url === audioAnalysisUrl
+    ? loadedAnalysis?.data
+    : null;
   const metadata = getEventById(baseVideoId)?.data;
   const seekTo = (startSec) => {
     if (videoRef.current) {
@@ -107,9 +122,6 @@ function FullVideo() {
       ([path]) => path.includes(`${baseVideoId}.json`),
     );
 
-    const praatFile = Object.entries(praatFiles).find(([path]) =>
-      path.includes(`${baseVideoId}.json`),
-    );
     const translationFile = Object.entries(translationFiles).find(([path]) =>
       path.includes(`${baseVideoId}.json`),
     );
@@ -119,9 +131,27 @@ function FullVideo() {
 
     setTranscription(transcriptionFile?.[1] ?? null);
     setTranslation(translationFile?.[1] ?? null);
-    setAudioAnalysis(praatFile?.[1] ?? null);
     setGlossing(glossingFile?.[1] ?? null);
   }, [baseVideoId]);
+
+  useEffect(() => {
+    if (!audioAnalysisUrl) return undefined;
+
+    const controller = new AbortController();
+    fetch(audioAnalysisUrl, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((data) => {
+        if (!controller.signal.aborted) setLoadedAnalysis({ url: audioAnalysisUrl, data });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.warn("Audio analysis unavailable", error);
+      });
+
+    return () => controller.abort();
+  }, [audioAnalysisUrl]);
 
   const downloadTranscription = () => {
     if (!transcription) return;
@@ -263,12 +293,13 @@ function FullVideo() {
     return Number(match[1]) * 60 + Number(match[2]) + Number(match[3]) / 1000;
   };
 
-  const timelineWindowDuration = Math.min(5, duration);
+  const timelineDuration = duration || audioAnalysis?.waveform?.duration || 0;
+  const timelineWindowDuration = Math.min(5, timelineDuration);
   const timelineStart =
-    duration > timelineWindowDuration
+    timelineDuration > timelineWindowDuration
       ? Math.min(
           Math.max(currentTime - timelineWindowDuration / 2, 0),
-          duration - timelineWindowDuration,
+          timelineDuration - timelineWindowDuration,
         )
       : 0;
   const timelineEnd = timelineStart + timelineWindowDuration;
@@ -327,11 +358,7 @@ function FullVideo() {
             <span className={styles.separator}>›</span>
             <Link to="/events">Events</Link>
             <span className={styles.separator}>›</span>
-            <Link to={`/events/${encodeURIComponent(eventId)}`}>
-              {displayName}
-            </Link>
-            <span className={styles.separator}>›</span>
-            <span className={styles.current}>{videoId}</span>
+            <span className={styles.current}>{videoTitle}</span>
           </div>
 
           <div className={styles.upperPart}>
@@ -606,7 +633,7 @@ function FullVideo() {
             </div>
             <div className={styles.videoContainer}>
               <LacVideo
-                resourceId="019d0102-6b01-7992-b526-3f5570ddcb77"
+                resourceId={videoResourceId}
                 ref={videoRef}
                 className={styles.video}
                 playsInline
@@ -1080,7 +1107,7 @@ function FullVideo() {
                   {audioAnalysis?.waveform ? (
                     <WaveformChart
                       waveform={audioAnalysis.waveform}
-                      duration={audioAnalysis.waveform.duration}
+                      duration={audioAnalysis.waveform?.duration ?? duration}
                       currentTime={currentTime}
                       onSeek={seekTo}
                       windowStart={timelineStart}
@@ -1127,7 +1154,7 @@ function FullVideo() {
                   {audioAnalysis?.spectrogram ? (
                     <SpectrogramChart
                       spectrogram={audioAnalysis.spectrogram}
-                      duration={audioAnalysis.waveform.duration}
+                      duration={audioAnalysis.waveform?.duration ?? duration}
                       currentTime={currentTime}
                       windowStart={timelineStart}
                       windowDuration={timelineWindowDuration}
@@ -1175,7 +1202,7 @@ function FullVideo() {
                   {audioAnalysis?.pitch ? (
                     <PitchChart
                       pitch={audioAnalysis.pitch}
-                      duration={audioAnalysis.waveform.duration}
+                      duration={audioAnalysis.waveform?.duration ?? duration}
                       currentTime={currentTime}
                       windowStart={timelineStart}
                       windowDuration={timelineWindowDuration}

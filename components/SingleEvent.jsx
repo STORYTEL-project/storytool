@@ -1,19 +1,17 @@
 import Navbar from "./Navbar.jsx";
 import { Link, useParams } from "react-router-dom";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import {
   events,
   filesByID,
   getMetadataValue,
   getMetadataValues,
 } from "../src/eventsData.js";
-import { isAuthenticated } from "../src/auth.js";
 import styles from "./SingleEvent.module.css";
 
 function SingleEvent() {
   const [isMetadataVisible, setIsMetadataVisible] = useState(true);
   const { eventId } = useParams();
-  const authenticated = isAuthenticated();
   const decodedId = decodeURIComponent(eventId || "");
 
   const group =
@@ -97,40 +95,6 @@ function SingleEvent() {
         </div>
 
         <div className={styles.body}>
-          <div className={styles.ListStories}>
-            <h3>Stories</h3>
-            <div className={styles.Stories}>
-              {storyFiles.map((storyEvent) => {
-                const storyTitle = `${storyEvent.storyId}`;
-                const storyLink = `/events/${encodeURIComponent(displayName)}/${encodeURIComponent(storyTitle)}`;
-
-                return authenticated ? (
-                  <div key={storyEvent.fileName} className={styles.singleStory}>
-                    <Link to={storyLink}>{storyTitle}</Link>
-                    <div className={styles.timespan}>
-                      {storyStartEnd(storyEvent).map(([label, value], index) => (
-                        <Fragment key={`${storyEvent.fileName}-${label}`}>
-                          {index > 0 && <span> - </span>}
-                          <span>{value || `no ${label.toLowerCase()}`}</span>
-                        </Fragment>
-                      ))}
-                    </div>
-                    <Link to={storyLink}>
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path d="M9 18L15 12L9 6" />
-                      </svg>
-                    </Link>
-                  </div>
-                ) : (
-                  <span key={storyEvent.fileName}>{storyEvent.id}</span>
-                );
-              })}
-            </div>
-          </div>
 
           <div className={styles.rightContainers}>
             {isMetadataVisible ? (
@@ -175,10 +139,6 @@ function SingleEvent() {
                 </button>
               </div>
             )}
-
-            <div className={styles.singleEventMetadata}>
-              <h3>Event Analyses</h3>
-            </div>
           </div>
         </div>
       </div>

@@ -25,7 +25,7 @@ function Navbar() {
     <>
       <nav className={styles.nav}>
         <Link to="/">
-          <img src="/Screenshot 2026-07-03 100202.png" alt="Logo" />
+          <h3>STORYTOOL</h3>
         </Link>
         
         <div className={styles.signup}>

@@ -5,7 +5,7 @@ import './index.css'
 import App from './App.jsx'
 import Events from '../components/Events.jsx'
 import SingleEvent from '../components/SingleEvent.jsx'
-import Story from '../components/story.jsx'
+import FullVideo from '../components/FullVideo.jsx'
 import Signup from '../components/Signup.jsx'
 import Login from '../components/Login.jsx'
 import { isAuthenticated } from './auth.js'
@@ -31,10 +31,10 @@ const router = createBrowserRouter([
     ),
   },
   {
-    path: "/events/:eventId/:storyId",
+    path: "/events/:eventId/:videoId",
     element: (
       <ProtectedRoute>
-        <Story />
+        <FullVideo/>
       </ProtectedRoute>
     ),
   },

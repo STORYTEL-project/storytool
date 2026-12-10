@@ -1,11 +1,12 @@
+import lacBundleTitle from "./lacBundleTitle.json";
+
+export const getLacBundleTitle = (eventId) =>
+  eventId === lacBundleTitle.eventId ? lacBundleTitle.title : undefined;
+
 const files = import.meta.glob("./metadata/*.json", {
   eager: true,
   import: "default",
   query: "?raw",
-});
-export const videos = import.meta.glob("./*.mp4", {
-  eager: true,
-  import: "default",
 });
 
 const getMetadataEntries = (event) => {
@@ -99,23 +100,16 @@ export const getMetadataValues = (event, property) => {
 };
 
 const getOriginalVideoId = (fileName, data) => {
-  const metadataId =
-    getMetadataValue(data?.video, "http://purl.org/dc/terms/identifier") ||
-    getMetadataValue(data?.story, "http://purl.org/dc/terms/identifier");
+  const metadataId = getMetadataValue(
+    data?.video,
+    "http://purl.org/dc/terms/identifier",
+  );
 
   if (metadataId) {
-    const normalized = String(metadataId).trim();
-    if (normalized) return normalized.replace(/(?:_Story|_story)(?:[_-]?\d+)?$/i, "");
+    return String(metadataId).trim().replace(/(?:_Video|-Video)$/i, "");
   }
 
-  const baseName = fileName.replace(/\.json$/i, "");
-  const storyMatch = baseName.match(/^(.*?)(?:_Story(?:[_-]?\d+)?|_story(?:[_-]?\d+)?)$/i);
-
-  if (storyMatch?.[1]) {
-    return storyMatch[1];
-  }
-
-  return baseName.split("_").slice(0, 2).join("_") || baseName;
+  return fileName.replace(/\.json$/i, "").replace(/(?:_Video|-Video)$/i, "");
 };
 
 export const events = Object.entries(files).map(([filePath, content]) => {
@@ -124,12 +118,12 @@ export const events = Object.entries(files).map(([filePath, content]) => {
 
   let parsedData = [];
   let id = "";
-  let storyId = baseName;
+  let videoId = baseName;
 
   try {
     parsedData = JSON.parse(content);
-    storyId =
-      getMetadataValue(parsedData?.story, "http://purl.org/dc/terms/identifier") ||
+    videoId =
+      getMetadataValue(parsedData?.video, "http://purl.org/dc/terms/identifier") ||
       baseName;
     id = getOriginalVideoId(baseName, parsedData);
   } catch {
@@ -139,7 +133,7 @@ export const events = Object.entries(files).map(([filePath, content]) => {
 
   return {
     id,
-    storyId,
+    videoId,
     fileName: filename,
     data: parsedData,
   };
@@ -148,30 +142,14 @@ export const events = Object.entries(files).map(([filePath, content]) => {
 
 export const getEventById = (eventId) =>
   events.find(
-    (event) => event.id === eventId || event.storyId === eventId,
+    (event) => event.id === eventId || event.videoId === eventId,
   ) || null;
-
-export const getVideoById = (storyId) => {
-  const normalizedStoryId = String(storyId ?? "").trim();
-  if (!normalizedStoryId) return null;
-
-  const matchedEvent =
-    events.find((event) => event.storyId === normalizedStoryId) ||
-    events.find((event) => event.id === normalizedStoryId.replace(/(?:_story|-story)$/i, ""));
-
-  const videoId = matchedEvent?.id || normalizedStoryId.replace(/(?:_story|-story)$/i, "");
-
-  const videoEntry = Object.entries(videos).find(([filePath]) => {
-    const filename = filePath.split("/").pop();
-    return filename.startsWith(`${videoId}_`);
-  });
-
-  return videoEntry?.[1] || null;
-};
 
 export const filesByID = Object.values(
   events.reduce((groupedFiles, event) => {
-    const id = event.id || getMetadataValue(event.data?.video, "http://purl.org/dc/terms/identifier");
+    const id =
+      event.id ||
+      getMetadataValue(event.data?.video, "http://purl.org/dc/terms/identifier");
 
     if (!id) return groupedFiles;
 
@@ -179,6 +157,7 @@ export const filesByID = Object.values(
       groupedFiles[id] = {
         id,
         displayName: `${id}`,
+        videoId: `${id}_video`,
         fileNames: [],
       };
     }

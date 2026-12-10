@@ -98,39 +98,37 @@ function Events() {
         }`}
       >
         {isFilterVisible && (
-          <div className={styles.filterSection}>
-            <GeneralFilter
-              selectedLanguages={selectedLanguages}
-              selectedPlaces={selectedPlaces}
-              selectedGroups={selectedGroups}
-              selectedKeywords={selectedKeywords}
-              onLanguageChange={handleLanguageChange}
-              onPlaceChange={handlePlaceChange}
-              onGroupChange={handleGroupChange}
-              onKeywordsChange={handleKeywordsChange}
-              onClose={() => setIsFilterVisible(false)}
-            />
-          </div>
+          <GeneralFilter
+            selectedLanguages={selectedLanguages}
+            selectedPlaces={selectedPlaces}
+            selectedGroups={selectedGroups}
+            selectedKeywords={selectedKeywords}
+            onLanguageChange={handleLanguageChange}
+            onPlaceChange={handlePlaceChange}
+            onGroupChange={handleGroupChange}
+            onKeywordsChange={handleKeywordsChange}
+            onClose={() => setIsFilterVisible(false)}
+          />
+        )}
+        {!isFilterVisible && (
+          <button
+            type="button"
+            className={styles.openFilters}
+            onClick={() => setIsFilterVisible(true)}
+          >
+            Open filters
+          </button>
         )}
         <div className={styles.general}>
-          {!isFilterVisible && (
-            <button
-              type="button"
-              className={styles.openFilters}
-              onClick={() => setIsFilterVisible(true)}
-            >
-              Open filters
-            </button>
-          )}
           <h2>Events</h2>
           <div className={styles.grid}>
-            {filteredFiles.map(({ id, displayName, fileNames }) => {
+            {filteredFiles.map(({ id, displayName, videoId}) => {
               return (
                 <EventCards
                   key={id}
                   id={displayName}
+                  id_video={videoId}
                   title={displayName}
-                  storiesCount={fileNames?.length ?? 0}
                 />
               );
             })}
